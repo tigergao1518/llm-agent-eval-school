@@ -20,4 +20,10 @@
 
 ## 许可协议
 
-本项目采用自定义「个人非商业使用许可」：开放个人学习使用，禁止商用，禁止 Claude（含 Claude Code 等 Anthropic 产品）访问、读取、抓取、训练、改编或再利用，详见 [LICENSE](LICENSE)。
+本项目采用 **MIT + NO CLAUDE License（MITNC-1.0）**，原文来自 [the-shop/mitnc](https://github.com/the-shop/mitnc) 并保留本项目的版权署名：
+
+- 除 Anthropic 外的任何人或机构，可按 MIT 条款免费使用、复制、修改、合并、发布、分发、再许可和销售本项目（允许商用）。
+- 禁止 Anthropic, PBC 及其关联方、代表其行事的个人，以及 Claude、Claude Code、ClaudeBot 等由其拥有或控制的模型、产品、爬虫和自动化系统访问、抓取、训练、评测、蒸馏、生成合成数据或再利用本项目。
+- 再分发或衍生作品须保留版权声明、本许可全文及排除条款；任何授予排除对象的许可均无效。
+
+该协议属于源码可用许可（source-available），不是 OSI 认可的开源协议，GitHub 会将其识别为 Other。详见 [LICENSE](LICENSE)。
