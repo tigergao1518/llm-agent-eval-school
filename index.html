@@ -554,6 +554,28 @@ const LESSONS_S34 = [
     {q:'评测集里只有历史已知的 50 道题，这 50 道每次回测都满分。能说明线上不会出新问题吗？', opts:['能，满分就是零风险','不能；离线评测的硬边界是“评测集里没覆盖的问题它测不出”，还要靠线上抽样、巡检和新案例回流','只要提示词不改就永远不会出问题'], ans:1, exp:'离线守已知、在线发现未知。两头都有但中间断开（线上问题回不到评测集）是最危险的状态。'},
     {q:'上线前想用真实用户流量测试新版本，但又怕新版本出错伤害用户。应该用哪种方式？', opts:['直接全量替换上线','影子模式：新版本接同样的真实输入在后台跑、结果不发给用户，先和线上表现比对','不做测试直接开付费推广'], ans:1, exp:'影子模式专门解决“用真实流量验证、又不让用户承担风险”的问题；确认稳定后再小流量灰度与 AB 验证。'}
   ]
+},
+{
+  id:'s4c6', stage:4, title:'知识问答评测闭环：回答“说得对”不等于“能用”', minutes:16,
+  goal:'说清“可用”怎么判、出问题怎么按节点归因，以及机评和人评怎么分工闭环',
+  points:[
+    '判一条知识问答能不能用，先看商家在提问当时的终端、版本、权限下，能不能照着回复把事办成；回答每个字都能在材料里找到，不等于可用。',
+    '结果按四个维度各打 0～2 分：相关性、准确性、充分性、表达适宜性。任一维度 0 分，整条回答就不可用；没有 0 分但没全到 2 分算「瑕疵可用」；四项全 2 分才是「完全可用」。整体可用率＝完全可用＋瑕疵可用。',
+    '只看总分分不清该改知识还是改系统：用请求 ID 按「问题改写→召回→重排截取→回答生成」逐节点回查。机评查明显错答、知识截断、链接不完整这类确定性问题；人评抽检补盲区、校准机评；修完复测通过才进共用的回归集。'
+  ],
+  details:[
+    {t:'置顶题为什么判不可用，怎么查出根因', b:'商家问“商品怎么操作置顶”。AI 助理理解了对的诉求，电脑端、手机端步骤都给了，相关性和充分性各 2 分；但配图配错了，表达适宜性 1 分；手机端第一步写的“进入工作台”入口早已取消，准确性 0 分。四项里只要有一项为 0，整条回答不可用，不是算平均分。只看这个 0 分，还分不清是指南过期、有效指南没被检索到，还是检索到了没用对，所以用请求 ID 回查：先隐藏模型排序，让两组标注员独立选出最有用的三个片段；模型排前三的也是这三个，只是前两个换了顺序，三段都送进了模型；逐句对照才发现一个片段写“从经营进入”、另一段写“从工作台进入”，AI 助理沿用了后者。两份指引冲突，要按商家当时的终端、版本和权限核验：指南过期由商品域业务专家更新；有效指南没被检索到或送进模型没用对，由问答团队排查相应环节。修复后，标注员带上前文，在相同终端和权限下重问，手机端从“经营→商品管理→商品排序”，关闭智能排序、把排序值设为 1，等商品真的排到对应分类首位才算通过；原题留作回归测试。'},
+    {t:'每日机评和双周人评怎么分工', b:'每日机评复用同一套评分器，批量筛查明显错答、知识截断、链接不完整三类问题——这三类加起来只占过去发现问题的 15%。像“工作台”这种旧入口，机器只比对回答和材料很容易漏掉。所以双周人评直接从近 14 天的线上咨询里抽样，连机评没发现异常的回复也抽：同一批题分给两组标注员独立核验，有分歧的交业务专家复核，平台保存原始评分和裁定依据；人评判例用来校准机评。同类问题反复出现、场景与判据都明确后，先做独立样本验收（和人评比对漏判、误报和稳定性，另行复核高风险题），验收达标才把同类场景加入每日机评，没达标就保留双周人评。'},
+    {t:'两组数字分别说明了什么', b:'6 月至 12 月整体变化：整体问答可用率从 59.32% 升到 95.3%，知识库覆盖率从 66.10% 升到 96.7%，线上无结果率从 25.6% 降到 2.1%——这是多项改动（更新指南、改进问答系统等）的综合效果。另一组是只单独验证知识组织方式的离线对照：固定知识库和生成模型，对 3000 多条样本做人工评分，单用 RAG vs RAG＋把规则编成 Wiki 主题页的双路检索：整体可用率 70.0%→85.0%（+15 个百分点），完全可用率 23.3%→28.3%（+5 个百分点），充分性达标率 75.0%→90.0%，准确性 85.0%→93.3%，相关性 93.3%→100%，表达适宜性 93.3%→100%；但耗时中位数从 11.7 秒升到 34.3 秒（多了 22.6 秒）。所以结论不是全换双路，而是简单查询沿用 RAG，复杂规则场景再验证双路检索的收益。后续方向是从解答经营问题走向承接商家委托，打通知识评测与任务评测。'}
+  ],
+  widget:'kbJudge',
+  chant:['能照着办成才叫可用，材料里找得到不等于商家做得到','四维任一 0 分整条不可用，没 0 没全 2 是瑕疵可用，全 2 是完全可用','机评查明显错，人评补盲区；修完复测通过才进回归集'],
+  quiz:[
+    {q:'置顶题里，AI 给的两端步骤都在知识库材料里找得到，但手机端第一步“进入工作台”的入口早已取消，配图也配错了。按文章的四维评分，这条怎么判？', opts:['四项平均下来还有 1.75 分，算可用','准确性得 0 分（入口指错），整条回答不可用','只要相关性、充分性都是 2 分就可以用','只是表达适宜性扣分，算瑕疵可用'], ans:1, exp:'相关性 2、准确性 0、充分性 2、表达适宜性 1。四项里只要有一项为 0，整条回答就不可用；入口错了商家照着办不成，其他维度再高也不能抵消。'},
+    {q:'商家反馈“照 AI 说的找不到入口”。要分清是指南过期、有效指南没检索到，还是找到了没用对，最该先做哪一步？', opts:['直接让模型把回答重新生成一遍看运气','用请求 ID 调出当时的作答记录，按“问题改写→召回→重排截取→回答生成”逐节点回查，并按商家当时的终端、版本和权限核对指南','只给这条回答打个“不准确”的总分就结束','把知识库里所有旧入口先一次性删掉'], ans:1, exp:'分节点归因才能定位责任：指南过期交业务专家更新，有效指南没检到或送进模型没用对再交问答团队排查；只打总分分不清该改知识还是改系统。'},
+    {q:'每日机评只筛明显错答、知识截断、链接不完整，这三类只占过去发现问题的 15%。对“工作台”这种机器容易漏掉的旧入口，团队怎么补？', opts:['只靠每日机评，省下人力','双周人评直接从近 14 天线上咨询里抽样（连机评没报警的也抽），双人独立核验、分歧交业务专家复核，人评判例校准机评，验收达标后再扩大机评范围','取消人评，改成让大模型裁判自己判','只抽表现好的咨询来看'], ans:1, exp:'机评查确定性问题，人评补盲区：抽样时特意包含机评没报异常的回复；人评判例用来校准机评，同类场景要先通过独立样本验收（看漏判、误报和稳定性）才能扩大机评。'},
+    {q:'离线对照：RAG＋LLM Wiki 双路让整体可用率从 70.0% 升到 85.0%，完全可用率从 23.3% 升到 28.3%，耗时中位数从 11.7 秒升到 34.3 秒。最合理的落地建议是？', opts:['所有查询全部换成双路检索','简单查询沿用 RAG，只在复杂规则场景验证双路检索的收益','可用率涨了就说明耗时和完全可用率不重要','把单路 RAG 直接下线'], ans:1, exp:'可用率涨了，但完全可用率只涨 5 个百分点、耗时多了 22.6 秒；收益和代价要按场景取舍，所以文章建议简单查询沿用 RAG，复杂规则场景再验证双路。'}
+  ]
 }
 ];
 
@@ -1502,6 +1524,30 @@ function mountWidget(key,root){
     root.querySelectorAll('[data-pkp]').forEach(b=>b.onclick=()=>{const v=b.dataset.pkp.split(',').map(Number);p=v[0];k=v[1];root.querySelector('#pk-p').value=p;root.querySelector('#pk-k').value=k;simRes=null;draw();});
     root.querySelector('#pk-sim').onclick=()=>{simRes={r:passSim(p,k,1000),trials:1000};draw();};draw();
   }
+  else if(key==='kbJudge'){
+    const dims=[{k:'rel',n:'相关性'},{k:'acc',n:'准确性'},{k:'suf',n:'充分性'},{k:'exp',n:'表达适宜性'}];
+    const presets=[
+      {name:'置顶题原答（入口错+配图错）',s:{rel:2,acc:0,suf:2,exp:1}},
+      {name:'置顶题改完入口后复测',s:{rel:2,acc:2,suf:2,exp:2}},
+      {name:'取消确认题·单用 RAG',s:{rel:2,acc:2,suf:0,exp:2}},
+      {name:'取消确认题·双路检索',s:{rel:2,acc:2,suf:2,exp:2}},
+      {name:'表达略啰嗦的可用回答',s:{rel:2,acc:2,suf:2,exp:1}}
+    ];
+    let cur=Object.assign({},presets[0].s);
+    root.innerHTML='<p class="muted" style="font-size:13px;margin:0 0 6px">点预设换成文章里的真实例子，或直接点每个维度的分数：</p><div class="btn-row">'+presets.map((p,i)=>'<button class="btn sm kb-p" data-i="'+i+'">'+p.name+'</button>').join('')+'</div><div id="kb-dims"></div><div id="kb-out"></div>';
+    function draw(){
+      root.querySelector('#kb-dims').innerHTML=dims.map(d=>'<div class="sorter-row" style="align-items:center"><b style="min-width:86px">'+d.n+'</b><div class="btn-row" style="margin-bottom:0">'+[0,1,2].map(v=>'<button class="btn sm kb-v" data-d="'+d.k+'" data-v="'+v+'"'+(cur[d.k]===v?' style="background:#2456d6;color:#fff;border-color:#2456d6"':'')+'>'+v+' 分</button>').join('')+'</div></div>').join('');
+      const sc=dims.map(d=>cur[d.k]),zero=dims.filter(d=>cur[d.k]===0),all2=sc.every(v=>v===2),sum=sc.reduce((a,b)=>a+b,0);
+      let cls,stateTxt,explain;
+      if(zero.length){cls='bad';stateTxt='不可用（整题不可用）';explain='有 <b>'+zero.map(d=>d.n).join('、')+' = 0 分</b>：四项里只要有一项为 0，整条回答就不可用；其他维度再高也救不回来（不是算平均分）。';}
+      else if(all2){cls='ok';stateTxt='完全可用';explain='四项都是 2 分：<b>完全可用</b>，既计入整体可用率，也计入完全可用率。';}
+      else{cls='info';stateTxt='瑕疵可用';explain='没有 0 分、但不是全 2 分：<b>瑕疵可用</b>，计入整体可用率，<b>不计入</b>完全可用率。';}
+      root.querySelector('#kb-out').innerHTML='<div class="point-box">四项得分：'+dims.map(d=>d.n+' '+cur[d.k]).join(' · ')+'（合计 '+sum+'/8）</div><div class="fb '+cls+'"><b>判定：'+stateTxt+'。</b>'+explain+'</div><p class="muted" style="font-size:13px;margin:8px 0 0">口诀：有 0 就不可用；没 0 但没全到 2 分是瑕疵可用；全 2 是完全可用。整体可用率＝完全可用＋瑕疵可用。</p>';
+      root.querySelectorAll('.kb-v').forEach(b=>b.onclick=()=>{cur[b.dataset.d]=+b.dataset.v;draw();});
+    }
+    root.querySelectorAll('.kb-p').forEach(b=>b.onclick=()=>{cur=Object.assign({},presets[+b.dataset.i].s);draw();});
+    draw();
+  }
 }
 
 </script>
@@ -1533,7 +1579,8 @@ const WIDGET_GUIDE = {
   layerSort:'每一行是一个指标，点它下面五个按钮（结果层 / 过程层 / 效率层 / 风险层 / 业务目标层）归类；全部选完点「检查全部」，看每行的对错和理由。',
   scenarioSort:'每一行是一个测试场景，点它下面四个按钮（正常主流程与触发变体 / 变量与边界条件 / 越界拒绝与风险 / 追问·停止·转交）归类；全部选完点「检查全部」。',
   trace:'下面有 4 个案例，每个案例是一段执行记录（时间线）加一个问题：点你认为出问题的那一步，选对会出解析并锁定，选错会提示你继续找。',
-  passk:'① 拖「单次尝试成功概率 p」和「尝试次数 k」两个滑块，下面 Pass@k（至少成 1 次）和 Pass^k（连续 k 次全成）两个数会跟着变；② 点「实际模拟 1000 组」用随机试验验证；③ 注意：k 变大时 Pass@k 越来越高，Pass^k 越来越低。'
+  passk:'① 拖「单次尝试成功概率 p」和「尝试次数 k」两个滑块，下面 Pass@k（至少成 1 次）和 Pass^k（连续 k 次全成）两个数会跟着变；② 点「实际模拟 1000 组」用随机试验验证；③ 注意：k 变大时 Pass@k 越来越高，Pass^k 越来越低。',
+  kbJudge:'① 上面 5 个按钮是文章里的真实例子，点一个直接载入四项分数；② 也可以自己点每个维度（相关性、准确性、充分性、表达适宜性）下面的 0 / 1 / 2 分改分数；③ 看下面判定：只要有一个维度是 0 分，整条不可用；没有 0 分但没全到 2 分是瑕疵可用；四项全 2 分才是完全可用。试试把置顶题原答的准确性从 0 改成 2，看判定怎么变。'
 };
 
 const LS_KEY = 'evalSchool.v1';
@@ -1768,7 +1815,7 @@ function renderNav(){
   html+='<button class="nav-btn '+(r==='booster'?'active':'')+'" onclick="go(\'booster\')">弱项强化练习 <span class="pill '+(bqTotal&&bqDone===bqTotal?'ok':'')+'">'+bqDone+'/'+bqTotal+'</span></button>';
   html+='<button class="nav-btn '+(r==='drill'?'active':'')+'" onclick="go(\'drill\')">5 分钟快练 <span class="pill">口答</span></button>';
   html+='<button class="nav-btn '+(r==='workshop'?'active':'')+'" onclick="go(\'workshop\')">工作实战生成器</button>';
-  html+='<details style="margin-top:14px;background:#fff;border:0" '+(r.startsWith('lesson/')?'open':'')+'><summary style="font-size:13px;color:var(--muted);padding:6px 8px">全部 21 课目录（手动选课时再点开）</summary>';
+  html+='<details style="margin-top:14px;background:#fff;border:0" '+(r.startsWith('lesson/')?'open':'')+'><summary style="font-size:13px;color:var(--muted);padding:6px 8px">全部 22 课目录（手动选课时再点开）</summary>';
   [1,2,3,4].forEach(s=>{
     html+='<div class="nav-group" style="margin-top:10px">'+STAGE_SHORT[s]+'</div>';
     ALL_LESSONS.filter(l=>l.stage===s).forEach(l=>{
@@ -1813,7 +1860,7 @@ function renderHome(view){
       '<p style="font-size:16px">预计 '+nextLesson.minutes+' 分钟。进去以后只做三件事，做完点底部蓝色按钮就自动去下一课：</p>'+
       '<div style="font-size:16px;line-height:2;background:#fff;border-radius:12px;padding:12px 16px;margin:12px 0 18px">① 看最上面加粗的 <b>3 句话</b>（别的字可以先不看）<br>② 玩中间的 <b>互动小工具</b>：点按钮、拖滑块<br>③ 做下面几道 <b>选择题</b>：点一下自动判对错，不用打字</div>'+
       '<button class="big-btn" style="width:100%;font-size:19px;padding:16px" onclick="go(\'lesson/'+nextLesson.id+'\')">点这里开始这一课 →</button>'+
-      '<p class="muted" style="font-size:13px;margin:12px 0 0;text-align:center">别管左边那一排按钮，也不用把 21 课都看完——跟着上面这个蓝按钮一课一课往后走就行。</p>'+
+      '<p class="muted" style="font-size:13px;margin:12px 0 0;text-align:center">别管左边那一排按钮，也不用把 22 课都看完——跟着上面这个蓝按钮一课一课往后走就行。</p>'+
     '</div>'+
     '<div class="grid-2">'+
       '<div class="card"><h2 style="font-size:18px">只有 5 分钟碎片时间？</h2><p class="muted" style="font-size:14px">不听课，直接翻卡片练“脱口而出”：看着题大声说，按空格翻答案，按 1/2/3 打分，全程不用打字。</p><button class="btn" onclick="go(\'drill\')">去快练 5 分钟 →</button></div>'+
@@ -1824,7 +1871,7 @@ function renderHome(view){
     '</div></details>'+
     '<details class="card" style="padding:14px 20px"><summary style="font-size:15px">第一次用：这个网页是干嘛的 &amp; 进度怎么存</summary>'+
       '<div style="margin-top:12px;font-size:14px;line-height:1.8">'+
-        '<p><b>这个网页是干嘛的？</b>它是帮你把测评知识练熟、练到脱口而出的“练习场”，不是要你从头读到尾的书。这个网页把 21 课、实验台、题库和快闪卡串成一条练习路线，让你自己动手练。</p>'+
+        '<p><b>这个网页是干嘛的？</b>它是帮你把测评知识练熟、练到脱口而出的“练习场”，不是要你从头读到尾的书。这个网页把 22 课、实验台、题库和快闪卡串成一条练习路线，让你自己动手练。</p>'+
         '<p><b>进度不用管：</b>每做一题都会自动存下来。点过一次「连接本地进度文件」之后，页面自己会续写；没连上也不影响学习，进度会自动存在浏览器本地。</p>'+
         '<p><b>学完以后：</b>卡在什么地方，可以点下面按钮复制一份学习进度摘要，方便回看或带着问题请教。</p>'+
       '</div><div class="btn-row"><button class="btn primary" onclick="copySummary()">复制学习进度摘要</button></div>'+
@@ -2125,7 +2172,7 @@ function renderWorkshop(view){
 function runSelfTests(){
   const errs=[];
   const ok=(cond,msg)=>{if(!cond)errs.push(msg);};
-  ok(ALL_LESSONS.length===21,'课程总数应为21，实际 '+ALL_LESSONS.length);
+  ok(ALL_LESSONS.length===22,'课程总数应为22，实际 '+ALL_LESSONS.length);
   ok(ALL_LESSONS[0].id==='s1c0'&&ALL_LESSONS[0].widget==='prDerive','第1课应从精确率与召回率倒推起步');
   ok(new Set(ALL_LESSONS.map(l=>l.id)).size===ALL_LESSONS.length,'课程 ID 有重复');
   ALL_LESSONS.forEach(l=>{ok(l.goal&&l.points.length===3&&l.chant.length>=3&&l.quiz.length>=2,'课程结构不全 '+l.id);ok(!!WIDGET_GUIDE[l.widget],'互动实验台缺少玩法引导 '+l.id+' / '+l.widget);l.quiz.forEach(q=>ok(q.ans>=0&&q.ans<q.opts.length,'题目答案越界 '+l.id));});
